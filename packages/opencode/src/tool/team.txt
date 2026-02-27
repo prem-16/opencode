@@ -1,0 +1,33 @@
+Launch a team of specialized agents to work in parallel on independent subtasks.
+
+Available agent types and the tools they have access to:
+{agents}
+
+When to use the Team tool:
+- When a task naturally decomposes into 2+ independent workstreams that can proceed simultaneously
+- When you need to explore multiple areas of a codebase concurrently (e.g., auth AND database AND API)
+- When you want to run multiple research/exploration agents at the same time and aggregate their findings
+- When parallelism will meaningfully speed up the overall task
+
+When NOT to use the Team tool (use the Task tool instead):
+- When subtasks have ordering dependencies (A must finish before B starts)
+- When there is only one specialized task to delegate
+- If you want to read a specific file path, use the Read or Glob tool directly
+- For simple sequential delegation, use the Task tool
+
+Team vs Task:
+- Task: one agent, one subtask, sequential. Returns one result.
+- Team: multiple agents, multiple subtasks, parallel. Returns aggregated results from all members.
+
+Usage notes:
+1. All team members run concurrently — design subtasks so they do not depend on each other's output
+2. The prompt for each member must be fully self-contained; members do not share context with each other
+3. Each member result includes a task_id you can pass to Task to resume that member's session later
+4. One member failing does not cancel the others; all results (success and failure) are returned together
+5. Clearly specify in each member's prompt whether it should write code, do research, or both
+6. You must provide at least 2 members; for a single agent delegation use the Task tool
+
+Example decomposition for "implement feature X and write tests for it":
+- Member 1 (@general): implement the feature in src/feature.ts
+- Member 2 (@general): write tests covering the feature interface (provide the interface in the prompt)
+(These are independent when member 2 is given the existing interface as context in its prompt)

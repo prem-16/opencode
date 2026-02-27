@@ -218,6 +218,26 @@ export namespace MessageV2 {
   })
   export type SubtaskPart = z.infer<typeof SubtaskPart>
 
+  export const TeamMember = z
+    .object({
+      sessionID: z.string(),
+      agent: z.string(),
+      description: z.string(),
+    })
+    .meta({
+      ref: "TeamMember",
+    })
+  export type TeamMember = z.infer<typeof TeamMember>
+
+  export const TeamPart = PartBase.extend({
+    type: z.literal("team"),
+    description: z.string(),
+    members: z.array(TeamMember),
+  }).meta({
+    ref: "TeamPart",
+  })
+  export type TeamPart = z.infer<typeof TeamPart>
+
   export const RetryPart = PartBase.extend({
     type: z.literal("retry"),
     attempt: z.number(),
@@ -372,6 +392,7 @@ export namespace MessageV2 {
     .discriminatedUnion("type", [
       TextPart,
       SubtaskPart,
+      TeamPart,
       ReasoningPart,
       FilePart,
       ToolPart,

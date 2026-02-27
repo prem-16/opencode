@@ -43,6 +43,7 @@ import type { EditTool } from "@/tool/edit"
 import type { ApplyPatchTool } from "@/tool/apply_patch"
 import type { WebFetchTool } from "@/tool/webfetch"
 import type { TaskTool } from "@/tool/task"
+import type { TeamTool } from "@/tool/team"
 import type { QuestionTool } from "@/tool/question"
 import type { SkillTool } from "@/tool/skill"
 import { useKeyboard, useRenderer, useTerminalDimensions, type JSX } from "@opentui/solid"
@@ -1495,6 +1496,9 @@ function ToolPart(props: { last: boolean; part: ToolPart; message: AssistantMess
         <Match when={props.part.tool === "task"}>
           <Task {...toolprops} />
         </Match>
+        <Match when={props.part.tool === "team"}>
+          <Team {...toolprops} />
+        </Match>
         <Match when={props.part.tool === "apply_patch"}>
           <ApplyPatch {...toolprops} />
         </Match>
@@ -1942,6 +1946,92 @@ function Task(props: ToolProps<typeof TaskTool>) {
       <Match when={true}>
         <InlineTool icon="#" pending="Delegating..." complete={props.input.subagent_type} part={props.part}>
           {props.input.subagent_type} Task {props.input.description}
+        </InlineTool>
+      </Match>
+    </Switch>
+  )
+}
+
+function Team(props: ToolProps<typeof TeamTool>) {
+  const { theme } = useTheme()
+  const keybind = useKeybind()
+  const { navigate } = useRoute()
+  const sync = useSync()
+  const isRunning = createMemo(() => props.part.state.status === "running")
+
+  type MemberMeta = { sessionID: string; agent: string; description: string }
+
+  const members = createMemo<MemberMeta[]>(() => {
+    const raw = (props.metadata as any).members
+    if (!Array.isArray(raw)) return []
+    return raw as MemberMeta[]
+  })
+
+  // Derive per-member status from live sync data (child session messages)
+  const memberStatus = createMemo(() =>
+    members().map((m) => {
+      const msgs = sync.data.message[m.sessionID] ?? []
+      const last = msgs.findLast((x: any) => x.role === "assistant")
+      if (!last) return { ...m, status: "running" as const }
+      if (last.error) return { ...m, status: "error" as const }
+      if (last.time?.completed) return { ...m, status: "completed" as const }
+      return { ...m, status: "running" as const }
+    }),
+  )
+
+  const doneCount = createMemo(() => memberStatus().filter((m) => m.status === "completed").length)
+  const errorCount = createMemo(() => memberStatus().filter((m) => m.status === "error").length)
+
+  return (
+    <Switch>
+      <Match when={(props.input as any).description || members().length > 0}>
+        <BlockTool
+          title={"# Team: " + ((props.input as any).description ?? "Parallel agents")}
+          part={props.part}
+          spinner={isRunning()}
+        >
+          <box>
+            <Show when={!isRunning()}>
+              <text style={{ fg: theme.textMuted }}>
+                {doneCount()} done, {errorCount()} failed, {members().length} total
+              </text>
+            </Show>
+            <For each={memberStatus()}>
+              {(m) => {
+                const statusColor = () => {
+                  if (m.status === "running") return theme.warning
+                  if (m.status === "error") return theme.error
+                  return theme.success
+                }
+                const statusIcon = () => {
+                  if (m.status === "running") return "~"
+                  if (m.status === "error") return "✗"
+                  return "✓"
+                }
+                return (
+                  <text
+                    fg={theme.textMuted}
+                    onMouseUp={() => navigate({ type: "session", sessionID: m.sessionID })}
+                  >
+                    <span style={{ fg: statusColor(), bold: true }}>{statusIcon()} </span>
+                    <span style={{ fg: theme.text }}>{m.agent}</span>
+                    <span style={{ fg: theme.textMuted }}> — {m.description}</span>
+                  </text>
+                )
+              }}
+            </For>
+            <Show when={members().length > 0}>
+              <text fg={theme.text}>
+                {keybind.print("session_child_cycle")}
+                <span style={{ fg: theme.textMuted }}> view team members</span>
+              </text>
+            </Show>
+          </box>
+        </BlockTool>
+      </Match>
+      <Match when={true}>
+        <InlineTool icon="⚑" pending="Forming team..." complete={(props.input as any).description} part={props.part}>
+          Team {(props.input as any).description}
         </InlineTool>
       </Match>
     </Switch>

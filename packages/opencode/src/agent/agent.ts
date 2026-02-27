@@ -11,6 +11,7 @@ import { ProviderTransform } from "../provider/transform"
 import PROMPT_GENERATE from "./generate.txt"
 import PROMPT_COMPACTION from "./prompt/compaction.txt"
 import PROMPT_EXPLORE from "./prompt/explore.txt"
+import PROMPT_ORCHESTRATOR from "./prompt/orchestrator.txt"
 import PROMPT_SUMMARY from "./prompt/summary.txt"
 import PROMPT_TITLE from "./prompt/title.txt"
 import { PermissionNext } from "@/permission/next"
@@ -111,6 +112,25 @@ export namespace Agent {
         ),
         mode: "primary",
         native: true,
+      },
+      orchestrator: {
+        name: "orchestrator",
+        description: "Orchestrates parallel agent teams to decompose complex tasks into concurrent workstreams.",
+        options: {},
+        permission: PermissionNext.merge(
+          defaults,
+          PermissionNext.fromConfig({
+            question: "allow",
+            plan_enter: "deny",
+            plan_exit: "deny",
+            task: "allow",
+            team: "allow",
+          }),
+          user,
+        ),
+        mode: "primary",
+        native: true,
+        prompt: PROMPT_ORCHESTRATOR,
       },
       general: {
         name: "general",

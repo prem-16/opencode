@@ -292,6 +292,21 @@ export type SubtaskPart = {
   command?: string
 }
 
+export type TeamMember = {
+  sessionID: string
+  agent: string
+  description: string
+}
+
+export type TeamPart = {
+  id: string
+  sessionID: string
+  messageID: string
+  type: "team"
+  description: string
+  members: Array<TeamMember>
+}
+
 export type ReasoningPart = {
   id: string
   sessionID: string
@@ -510,6 +525,7 @@ export type CompactionPart = {
 export type Part =
   | TextPart
   | SubtaskPart
+  | TeamPart
   | ReasoningPart
   | FilePart
   | ToolPart
@@ -689,6 +705,39 @@ export type EventFileWatcherUpdated = {
   properties: {
     file: string
     event: "add" | "change" | "unlink"
+  }
+}
+
+export type EventTeamStarted = {
+  type: "team.started"
+  properties: {
+    sessionID: string
+    messageID: string
+    callID: string
+    memberCount: number
+  }
+}
+
+export type EventTeamMemberStatus = {
+  type: "team.member.status"
+  properties: {
+    teamSessionID: string
+    memberSessionID: string
+    agent: string
+    description: string
+    status: "running" | "completed" | "error"
+    error?: string
+  }
+}
+
+export type EventTeamCompleted = {
+  type: "team.completed"
+  properties: {
+    sessionID: string
+    messageID: string
+    callID: string
+    succeeded: number
+    failed: number
   }
 }
 
@@ -965,6 +1014,9 @@ export type Event =
   | EventQuestionRejected
   | EventSessionCompacted
   | EventFileWatcherUpdated
+  | EventTeamStarted
+  | EventTeamMemberStatus
+  | EventTeamCompleted
   | EventTodoUpdated
   | EventTuiPromptAppend
   | EventTuiCommandExecute
